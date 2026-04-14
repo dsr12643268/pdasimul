@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDA Simulator — Pushdown Automata</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg:        #0f1117;
+      --bg2:       #161920;
+      --bg3:       #1e2130;
+      --bg4:       #252840;
+      --border:    #2e3250;
+      --border2:   #3d4270;
+      --text:      #e8eaf6;
+      --text2:     #8890b8;
+      --text3:     #555d8a;
+      --accent:    #6c8eff;
+      --accent2:   #4a6fd4;
+      --green:     #4caf50;
+      --green2:    #2e7d32;
+      --red:       #ef5350;
+      --red2:      #c62828;
+      --yellow:    #ffb300;
+      --purple:    #ab47bc;
+      --cyan:      #26c6da;
+      --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+      --font-ui:   'Space Grotesk', system-ui, sans-serif;
+      --radius:    6px;
+      --shadow:    0 4px 24px rgba(0,0,0,0.5);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%; overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* ── TOP NAV ── */
+    #topbar {
+      display: flex; align-items: center; gap: 12px;
+      height: 46px; padding: 0 14px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0; z-index: 100;
+    }
+
+    #topbar-logo {
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+      color: var(--text); letter-spacing: 1px;
+    }
+    #topbar-logo .logo-icon {
+      width: 24px; height: 24px; background: var(--accent);
+      border-radius: 4px; display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: #fff;
+    }
+    #topbar-divider { width: 1px; height: 20px; background: var(--border); }
+
+    #preset-select {
+      background: var(--bg3); border: 1px solid var(--border2);
+      color: var(--text); font-family: var(--font-ui); font-size: 12px;
+      padding: 4px 10px; border-radius: var(--radius); cursor: pointer;
+      outline: none;
+    }
+    #preset-select:focus { border-color: var(--accent); }
+
+    #input-label { font-size: 11px; color: var(--text2); font-family: var(--font-mono); letter-spacing: 1px; }
+
+    #nav-input-string {
+      background: var(--bg3); border: 1px solid var(--border2);
+      color: var(--text); font-family: var(--font-mono); font-size: 13px;
+      padding: 4px 10px; border-radius: var(--radius); width: 140px; outline: none;
+    }
+    #nav-input-string:focus { border-color: var(--accent); }
+
+    .nav-spacer { flex: 1; }
+
+    .topbtn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 14px; border-radius: var(--radius);
+      font-family: var(--font-ui); font-size: 12px; font-weight: 600;
+      cursor: pointer; border: none; transition: all 0.15s;
+    }
+    #btn-run  { background: var(--accent);  color: #fff; }
+    #btn-run:hover  { background: var(--accent2); }
+    #btn-step { background: var(--bg3); color: var(--text); border: 1px solid var(--border2); }
+    #btn-step:hover { background: var(--bg4); border-color: var(--accent); }
+    #btn-back { background: var(--bg3); color: var(--text); border: 1px solid var(--border2); }
+    #btn-back:hover { background: var(--bg4); }
+    #btn-reset-nav { background: var(--bg3); color: var(--text); border: 1px solid var(--border2); }
+    #btn-reset-nav:hover { background: var(--bg4); }
+    .topbtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #speed-label { font-size: 11px; color: var(--text2); }
+    #speed-range { width: 70px; accent-color: var(--accent); }
+
+    /* ── MAIN LAYOUT ── */
+    #app-body {
+      display: flex; height: calc(100vh - 46px); overflow: hidden;
+    }
+
+    /* ── LEFT PANEL ── */
+    #panel-left {
+      width: 300px; flex-shrink: 0;
+      display: flex; flex-direction: column;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+    }
+
+    .side-section {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .side-section-title {
+      font-size: 10px; font-weight: 600; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--text3); margin-bottom: 10px;
+    }
+
+    /* AI Generate */
+    #ai-header {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+    }
+    #ai-badge {
+      background: linear-gradient(135deg, var(--purple), var(--accent));
+      color: #fff; font-size: 10px; font-weight: 700;
+      padding: 2px 7px; border-radius: 10px; letter-spacing: 0.5px;
+    }
+    #ai-desc { font-size: 11px; color: var(--text2); }
+
+    #ai-input {
+      width: 100%; background: var(--bg3);
+      border: 1px solid var(--border2); border-radius: var(--radius);
+      color: var(--text); font-family: var(--font-mono); font-size: 11px;
+      padding: 7px 9px; resize: none; height: 56px; outline: none;
+      margin-bottom: 8px;
+    }
+    #ai-input:focus { border-color: var(--accent); }
+    #ai-input::placeholder { color: var(--text3); }
+
+    .ai-type-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .type-btn {
+      flex: 1; padding: 4px; border-radius: 4px; font-size: 11px;
+      font-weight: 600; cursor: pointer; border: 1px solid var(--border2);
+      background: var(--bg3); color: var(--text2); transition: all 0.15s;
+    }
+    .type-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .accept-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .accept-btn {
+      flex: 1; padding: 4px; border-radius: 4px; font-size: 11px;
+      font-weight: 600; cursor: pointer; border: 1px solid var(--border2);
+      background: var(--bg3); color: var(--text2); transition: all 0.15s;
+    }
+    .accept-btn.active { background: var(--green); color: #fff; border-color: var(--green); }
+
+    #btn-generate {
+      width: 100%; padding: 7px; border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--purple), var(--accent));
+      color: #fff; font-size: 12px; font-weight: 600;
+      border: none; cursor: pointer; transition: opacity 0.15s;
+    }
+    #btn-generate:hover { opacity: 0.85; }
+
+    /* Fields */
+    .field-group { margin-bottom: 8px; }
+    .field-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; display: block; }
+    .field-input {
+      width: 100%; background: var(--bg3);
+      border: 1px solid var(--border2); border-radius: var(--radius);
+      color: var(--text); font-family: var(--font-mono); font-size: 12px;
+      padding: 5px 8px; outline: none;
+    }
+    .field-input:focus { border-color: var(--accent); }
+    .field-row { display: flex; gap: 8px; }
+    .field-row .field-group { flex: 1; }
+
+    /* Transitions */
+    #transition-form {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 3px; margin-bottom: 7px;
+    }
+    .t-cell {
+      width: 46px; background: var(--bg3);
+      border: 1px solid var(--border2); border-radius: 4px;
+      color: var(--text); font-family: var(--font-mono); font-size: 11px;
+      padding: 4px 5px; text-align: center; outline: none;
+    }
+    .t-cell:focus { border-color: var(--accent); }
+    .t-arrow { color: var(--text3); font-size: 14px; }
+    #btn-add-t {
+      padding: 4px 9px; background: var(--accent); color: #fff;
+      border: none; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600;
+    }
+    #btn-add-t:hover { background: var(--accent2); }
+
+    #transition-table-wrap { max-height: 140px; overflow-y: auto; border-radius: 4px; border: 1px solid var(--border); }
+    #transition-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11px; }
+    #transition-table th {
+      background: var(--bg4); color: var(--text2);
+      padding: 4px 6px; text-align: center; font-weight: 600;
+      position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--border);
+    }
+    #transition-table td { padding: 3px 6px; text-align: center; border-bottom: 1px solid var(--border); }
+    #transition-table tr:last-child td { border-bottom: none; }
+    #transition-table tr:hover td { background: var(--bg4); }
+    .btn-del { background: none; border: none; color: var(--red); cursor: pointer; font-size: 12px; }
+    .btn-del:hover { color: #fff; }
+
+    .run-btn-row { display: flex; gap: 6px; }
+    #btn-validate {
+      flex: 1; padding: 7px; background: var(--accent); color: #fff;
+      border: none; border-radius: var(--radius); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s;
+    }
+    #btn-validate:hover { background: var(--accent2); }
+    #btn-load-preset {
+      flex: 1; padding: 7px; background: var(--bg3); color: var(--text);
+      border: 1px solid var(--border2); border-radius: var(--radius);
+      font-size: 11px; cursor: pointer; transition: all 0.15s;
+    }
+    #btn-load-preset:hover { background: var(--bg4); border-color: var(--accent); }
+
+    #validation-errors {
+      margin-top: 8px; padding: 7px 9px; background: rgba(239,83,80,0.1);
+      border: 1px solid var(--red); border-radius: 4px; font-size: 11px; color: var(--red);
+    }
+    #error-list { margin-left: 14px; }
+    #error-list li { margin-bottom: 2px; }
+
+    /* ── CENTER — GRAPH ── */
+    #panel-center {
+      flex: 1; display: flex; flex-direction: column;
+      background: var(--bg); overflow: hidden; position: relative;
+    }
+
+    #graph-area {
+      flex: 1; position: relative; overflow: hidden; cursor: grab;
+    }
+    #graph-area:active { cursor: grabbing; }
+
+    #graph-svg {
+      width: 100%; height: 100%;
+      user-select: none;
+    }
+
+    /* Graph elements */
+    .state-circle {
+      fill: var(--bg3); stroke: var(--border2); stroke-width: 2;
+      cursor: move; transition: fill 0.2s;
+    }
+    .state-circle.start-state { stroke: var(--accent); stroke-width: 2.5; }
+    .state-circle.accept-state { stroke-width: 0; }
+    .state-circle-inner { fill: none; stroke: var(--border2); stroke-width: 1.5; }
+    .state-circle.active-state { fill: var(--bg4); stroke: var(--accent); stroke-width: 3; }
+    .state-circle.accepted-state { fill: rgba(76,175,80,0.15); stroke: var(--green); stroke-width: 3; }
+    .state-circle.rejected-state { fill: rgba(239,83,80,0.1); stroke: var(--red); stroke-width: 3; }
+
+    .state-label { fill: var(--text); font-family: var(--font-mono); font-size: 13px; font-weight: 600; pointer-events: none; }
+
+    .edge-path { fill: none; stroke: var(--border2); stroke-width: 1.5; marker-end: url(#arrowhead); }
+    .edge-path.active-edge { stroke: var(--accent); stroke-width: 2.5; }
+    .edge-label {
+      fill: var(--text2); font-family: var(--font-mono); font-size: 10px;
+      pointer-events: none;
+    }
+    .edge-label-bg { fill: var(--bg); opacity: 0.85; }
+
+    .self-loop { fill: none; stroke: var(--border2); stroke-width: 1.5; marker-end: url(#arrowhead); }
+
+    /* Transition info box */
+    #transition-info {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: var(--bg2); border: 1px solid var(--border2);
+      border-radius: var(--radius); padding: 8px 16px;
+      font-family: var(--font-mono); font-size: 12px; color: var(--text);
+      pointer-events: none; white-space: nowrap;
+      display: none;
+    }
+    #transition-info .t-label { color: var(--text2); font-size: 10px; margin-bottom: 2px; }
+    #transition-info .t-formula { color: var(--accent); font-weight: 600; font-size: 13px; }
+
+    #input-display {
+      position: absolute; bottom: 12px; right: 16px;
+      background: var(--bg2); border: 1px solid var(--border2);
+      border-radius: var(--radius); padding: 6px 14px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    #input-display .idlabel { font-size: 10px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
+    .inp-char {
+      width: 24px; height: 24px; border: 1px solid var(--border2);
+      border-radius: 4px; display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text);
+      transition: all 0.15s;
+    }
+    .inp-char.consumed { color: var(--text3); border-color: var(--border); background: var(--bg); }
+    .inp-char.current-read { border-color: var(--accent); color: var(--accent); background: rgba(108,142,255,0.12); }
+
+    /* Zoom controls */
+    #zoom-controls {
+      position: absolute; bottom: 12px; left: 16px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .zoom-btn {
+      width: 28px; height: 28px; background: var(--bg2);
+      border: 1px solid var(--border2); border-radius: 4px;
+      color: var(--text); font-size: 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .zoom-btn:hover { background: var(--bg4); border-color: var(--accent); }
+
+    /* Zoom level indicator */
+    #zoom-level {
+      font-size: 10px; color: var(--text3); font-family: var(--font-mono);
+      text-align: center; margin-top: 2px;
+    }
+
+    /* Touch hint */
+    #graph-area { touch-action: none; }
+
+    /* ── RIGHT PANEL ── */
+    #panel-right {
+      width: 340px; flex-shrink: 0;
+      display: flex; flex-direction: column;
+      background: var(--bg2);
+      border-left: 1px solid var(--border);
+    }
+
+    /* Stack + State top area */
+    #stack-state-area {
+      display: flex; flex-direction: column;
+      flex-shrink: 0; padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .right-section-title {
+      font-size: 10px; font-weight: 600; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--text3); margin-bottom: 8px;
+    }
+
+    /* Acceptance badge - top of right panel */
+    #accept-badge {
+      display: none; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 4px; margin-bottom: 10px;
+      font-size: 12px; font-weight: 700; font-family: var(--font-mono);
+      letter-spacing: 1px;
+    }
+    #accept-badge.show-accepted { display: flex; background: rgba(76,175,80,0.12); border: 1px solid var(--green); color: var(--green); justify-content: space-between; }
+    #accept-badge.show-rejected { display: flex; background: rgba(239,83,80,0.1); border: 1px solid var(--red); color: var(--red); justify-content: space-between; }
+    /* Stack section title bar */
+    .stack-section-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 5px;
+    }
+    .stack-section-header .right-section-title { margin: 0; }
+
+    /* State display */
+    #state-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .state-info-label { font-size: 11px; color: var(--text2); }
+    #state-value {
+      font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--text);
+      letter-spacing: 2px;
+    }
+    .state-status-badge {
+      font-size: 10px; font-weight: 700; font-family: var(--font-mono);
+      padding: 3px 9px; border-radius: 10px; letter-spacing: 1px;
+    }
+    .badge-idle     { background: var(--bg4); color: var(--text2); }
+    .badge-active   { background: rgba(108,142,255,0.15); color: var(--accent); border: 1px solid var(--accent); }
+    .badge-accepted { background: rgba(76,175,80,0.15); color: var(--green); border: 1px solid var(--green); }
+    .badge-rejected { background: rgba(239,83,80,0.1); color: var(--red); border: 1px solid var(--red); }
+    #remaining-row { font-size: 11px; color: var(--text2); margin-bottom: 10px; }
+    #remaining-val { font-family: var(--font-mono); color: var(--text); font-weight: 600; }
+
+    /* Stack viz */
+    #stack-viz {
+      border: 1px solid var(--border);
+      border-radius: 4px; overflow: hidden; min-height: 60px;
+    }
+    #stack-topbar {
+      display: flex; justify-content: space-between;
+      background: var(--bg4); padding: 4px 10px;
+      font-size: 10px; color: var(--text2); font-family: var(--font-mono);
+      letter-spacing: 1px;
+    }
+    #stack-cells-list { display: flex; flex-direction: column; }
+    .stack-item {
+      display: flex; align-items: center;
+      padding: 5px 10px; border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+      transition: all 0.2s;
+    }
+    .stack-item:last-child { border-bottom: none; }
+    .stack-item.stack-top { background: rgba(108,142,255,0.1); color: var(--accent); border-left: 3px solid var(--accent); }
+    .stack-item .stack-sym { flex: 1; }
+    .stack-item .stack-idx { font-size: 10px; color: var(--text3); }
+    #stack-empty { padding: 12px; text-align: center; font-size: 11px; color: var(--text3); font-family: var(--font-mono); }
+
+    /* Branches */
+    #branches-section {
+      flex-shrink: 0; padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: none;
+    }
+    #branch-list { display: flex; flex-direction: column; gap: 4px; max-height: 100px; overflow-y: auto; }
+    .branch-item {
+      padding: 5px 9px; border: 1px solid var(--border2);
+      border-radius: 4px; cursor: pointer; font-family: var(--font-mono); font-size: 11px;
+      background: var(--bg3); transition: all 0.15s;
+    }
+    .branch-item:hover { border-color: var(--accent); background: var(--bg4); }
+    .branch-item.active-branch { border-color: var(--accent); background: rgba(108,142,255,0.1); color: var(--accent); }
+    .branch-item.dead-branch { color: var(--text3); text-decoration: line-through; }
+
+    /* Execution Trace */
+    #trace-section {
+      flex: 1; display: flex; flex-direction: column;
+      padding: 10px 14px; overflow: hidden; min-height: 0;
+    }
+    #trace-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    #step-counter { font-size: 11px; color: var(--text2); font-family: var(--font-mono); }
+
+    #trace-table-wrap { flex: 1; overflow-y: auto; border-radius: 4px; border: 1px solid var(--border); }
+    #trace-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11px; }
+    #trace-table th {
+      background: var(--bg4); color: var(--text2); padding: 5px 6px; text-align: left;
+      font-weight: 600; position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    #trace-table td { padding: 4px 6px; border-bottom: 1px solid var(--border); color: var(--text); }
+    #trace-table tr:last-child td { border-bottom: none; }
+    #trace-table tr.trace-current td { background: rgba(108,142,255,0.08); }
+    #trace-table tr.trace-current td:first-child { border-left: 2px solid var(--accent); }
+
+    /* ID Log at bottom of trace */
+    #id-log-section { margin-top: 8px; }
+    #id-log {
+      max-height: 80px; overflow-y: auto;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; padding: 6px 8px;
+      font-family: var(--font-mono); font-size: 11px;
+    }
+    .id-entry { display: block; color: var(--text3); padding: 1px 0; }
+    .id-entry.id-current { color: var(--text); font-weight: 600; border-left: 2px solid var(--accent); padding-left: 5px; }
+
+    /* ── LOADING / OVERLAY ── */
+    #loading-overlay {
+      position: fixed; inset: 0; background: rgba(15,17,23,0.92);
+      display: none; align-items: center; justify-content: center;
+      z-index: 1000; flex-direction: column; gap: 12px;
+    }
+    #loading-overlay.show { display: flex; }
+    .spinner {
+      width: 36px; height: 36px; border: 3px solid var(--border2);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loading-text { font-size: 12px; color: var(--text2); font-family: var(--font-mono); }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(60px);
+      background: var(--bg3); border: 1px solid var(--border2);
+      border-radius: var(--radius); padding: 8px 18px;
+      font-size: 12px; color: var(--text); font-family: var(--font-mono);
+      transition: transform 0.3s ease; z-index: 500;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.toast-ok  { border-color: var(--green); color: var(--green); }
+    #toast.toast-err { border-color: var(--red);   color: var(--red);   }
+  </style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div id="loading-text">Generating PDA...</div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast"></div>
+
+<!-- ── TOP BAR ── -->
+<div id="topbar">
+  <div id="topbar-logo">
+    <div class="logo-icon">δ</div>
+    PDA Simulator
+  </div>
+  <div id="topbar-divider"></div>
+  <select id="preset-select">
+    <option value="">— Custom PDA —</option>
+    <option value="0">Balanced Parentheses</option>
+    <option value="1">aⁿbⁿ Language</option>
+    <option value="2">Even Palindromes</option>
+  </select>
+  <div id="topbar-divider"></div>
+  <span id="input-label">INPUT:</span>
+  <input type="text" id="nav-input-string" placeholder="e.g. aabb" spellcheck="false" autocomplete="off">
+
+  <div class="nav-spacer"></div>
+
+  <button class="topbtn" id="btn-run">▶ Run</button>
+  <button class="topbtn" id="btn-step" disabled>⊳ Step</button>
+  <button class="topbtn" id="btn-back" disabled>⟵ Back</button>
+  <button class="topbtn" id="btn-reset-nav" disabled>↺ Reset</button>
+  <div id="topbar-divider"></div>
+  <span id="speed-label">1×</span>
+  <input type="range" id="speed-range" min="1" max="5" value="1">
+</div>
+
+<!-- ── APP BODY ── -->
+<div id="app-body">
+
+  <!-- LEFT: Config panel -->
+  <aside id="panel-left">
+
+    <!-- AI Generate section -->
+    <div class="side-section">
+      <div id="ai-header">
+        <div id="ai-badge">✦ AI ENGINE</div>
+      </div>
+      <div id="ai-desc" style="margin-bottom:8px;font-size:11px;color:var(--text2);">Auto-classify, construct &amp; validate PDAs.</div>
+      <textarea id="ai-input" placeholder="e.g. {a^n b^{2n} | n ≥ 0}"></textarea>
+      <div class="ai-type-row">
+        <button class="type-btn active" id="type-dpda" data-type="dpda">⊡ DPDA</button>
+        <button class="type-btn" id="type-npda" data-type="npda">⊞ NPDA</button>
+      </div>
+      <div class="accept-row">
+        <button class="accept-btn active" id="accept-final" data-mode="final">✓ Final State</button>
+        <button class="accept-btn" id="accept-empty" data-mode="empty">∅ Empty Stack</button>
+      </div>
+      <button id="btn-generate">✦ Generate PDA</button>
+    </div>
+
+    <!-- States -->
+    <div class="side-section">
+      <div class="side-section-title">States (comma-separated)</div>
+      <input type="text" class="field-input" id="input-Q" placeholder="q0, q1, q2" spellcheck="false" autocomplete="off">
+    </div>
+
+    <!-- Alphabets -->
+    <div class="side-section">
+      <div class="side-section-title">Alphabets</div>
+      <div class="field-group">
+        <label class="field-label">Σ — Input Alphabet</label>
+        <input type="text" class="field-input" id="input-Sigma" placeholder="a, b" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Γ — Stack Alphabet</label>
+        <input type="text" class="field-input" id="input-Gamma" placeholder="a, Z0" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label">q₀ — Start State</label>
+          <input type="text" class="field-input" id="input-q0" placeholder="q0" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Z₀ — Stack Bottom</label>
+          <input type="text" class="field-input" id="input-Z0" placeholder="Z0" spellcheck="false" autocomplete="off">
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">F — Accept States (F ⊆ Q)</label>
+        <input type="text" class="field-input" id="input-F" placeholder="q2" spellcheck="false" autocomplete="off">
+      </div>
+    </div>
+
+    <!-- Transitions -->
+    <div class="side-section">
+      <div class="side-section-title">Transition Function (δ)</div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:6px;">(State, Read|ε, Pop) → (State, Push)</div>
+      <div id="transition-form">
+        <input type="text" class="t-cell" id="t-from"  placeholder="from" spellcheck="false">
+        <input type="text" class="t-cell" id="t-read"  placeholder="read" spellcheck="false">
+        <input type="text" class="t-cell" id="t-pop"   placeholder="pop"  spellcheck="false">
+        <span class="t-arrow">→</span>
+        <input type="text" class="t-cell" id="t-to"    placeholder="to"   spellcheck="false">
+        <input type="text" class="t-cell" id="t-push"  placeholder="push" spellcheck="false">
+        <button id="btn-add-t">Add</button>
+      </div>
+      <div id="transition-table-wrap">
+        <table id="transition-table">
+          <thead>
+            <tr>
+              <th>From</th><th>Read</th><th>Pop</th><th>→</th>
+              <th>To</th><th>Push</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="transition-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Run -->
+    <div class="side-section">
+      <div class="side-section-title">Run Simulation</div>
+      <div class="field-group">
+        <label class="field-label">Test String w ∈ Σ*</label>
+        <input type="text" class="field-input" id="input-string" placeholder="aabb" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="run-btn-row">
+        <button id="btn-load-preset">Load Preset 1</button>
+        <button id="btn-validate">Validate &amp; Load</button>
+      </div>
+      <div id="validation-errors" hidden>
+        <strong>Errors:</strong>
+        <ul id="error-list"></ul>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- CENTER: Graph visualization -->
+  <main id="panel-center">
+    <div id="graph-area">
+      <svg id="graph-svg">
+        <defs>
+          <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#3d4270"/>
+          </marker>
+          <marker id="arrowhead-active" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#6c8eff"/>
+          </marker>
+        </defs>
+        <g id="graph-root">
+          <g id="edges-layer"></g>
+          <g id="nodes-layer"></g>
+        </g>
+      </svg>
+
+      <!-- Transition info at bottom center -->
+      <div id="transition-info">
+        <div class="t-label">TRANSITION</div>
+        <div class="t-formula" id="t-formula-text"></div>
+      </div>
+
+      <!-- Input tape display -->
+      <div id="input-display">
+        <span class="idlabel">INPUT:</span>
+        <div id="tape-chars"></div>
+      </div>
+
+      <!-- Zoom controls -->
+      <div id="zoom-controls">
+        <button class="zoom-btn" id="btn-zoom-in" title="Zoom In">+</button>
+        <button class="zoom-btn" id="btn-zoom-out" title="Zoom Out">−</button>
+        <button class="zoom-btn" id="btn-zoom-fit" title="Fit to screen" style="font-size:11px;">⊡</button>
+        <div id="zoom-level">100%</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- RIGHT: Stack + Trace -->
+  <aside id="panel-right">
+
+    <!-- Stack + State -->
+    <div id="stack-state-area">
+      <div class="right-section-title" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span>STACK</span>
+        <div id="accept-badge"></div>
+      </div>
+
+      <div id="state-row">
+        <div>
+          <div class="state-info-label">STATE</div>
+          <div id="state-value">—</div>
+        </div>
+        <div>
+          <div class="state-info-label">STATUS</div>
+          <span id="state-badge" class="state-status-badge badge-idle">IDLE</span>
+        </div>
+        <div>
+          <div class="state-info-label">REMAINING</div>
+          <div id="remaining-val" style="font-family:var(--font-mono);font-size:13px;font-weight:600;">—</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span style="font-size:10px;color:var(--text3);font-weight:600;letter-spacing:1px;text-transform:uppercase;">▲ TOP</span>
+        <span style="font-size:10px;color:var(--text3);">▼ BOTTOM</span>
+      </div>
+      <div id="stack-viz">
+        <div id="stack-cells-list">
+          <div id="stack-empty">(empty)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NPDA Branches -->
+    <div id="branches-section">
+      <div class="right-section-title">Active Branches: <span id="branch-count">0</span></div>
+      <div id="branch-list"></div>
+    </div>
+
+    <!-- Execution Trace -->
+    <div id="trace-section">
+      <div id="trace-header">
+        <div class="right-section-title" style="margin:0">Execution Trace</div>
+        <span id="step-counter">Step 0</span>
+      </div>
+      <div id="trace-table-wrap">
+        <table id="trace-table">
+          <thead>
+            <tr>
+              <th>#</th><th>State</th><th>Read</th>
+              <th>Pop</th><th>Push</th><th>Remaining</th><th>Stack</th>
+            </tr>
+          </thead>
+          <tbody id="trace-rows"></tbody>
+        </table>
+      </div>
+
+      <div id="id-log-section">
+        <div style="font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">ID Tracker — (q, w, γ)</div>
+        <div id="id-log"></div>
+      </div>
+    </div>
+
+  </aside>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// pda.js inline
+// ══════════════════════════════════════════════════════════════════════════════
+const ACCEPT_FINAL = 'final';
+const ACCEPT_EMPTY = 'empty';
+
+const PRESETS = [
+  {
+    name: 'Balanced Parentheses',
+    testStrings: ['(())', '((()))', '()', '(()())', '(()', ')(', ''],
+    pda: {
+      Q: ['q0','q1'], Sigma: ['(',')'], Gamma: ['Z','A'],
+      q0:'q0', Z0:'Z', F:['q1'], mode:ACCEPT_FINAL,
+      delta:[
+        {from:'q0',read:'(',pop:'Z',to:'q0',push:['A','Z']},
+        {from:'q0',read:'(',pop:'A',to:'q0',push:['A','A']},
+        {from:'q0',read:')',pop:'A',to:'q0',push:[]},
+        {from:'q0',read:'', pop:'Z',to:'q1',push:['Z']},
+      ]
+    }
+  },
+  {
+    name: 'aⁿbⁿ Language',
+    testStrings: ['aabb','ab','aaabbb','aab','b',''],
+    pda: {
+      Q: ['q0','q1','q2'], Sigma: ['a','b'], Gamma: ['a','Z0'],
+      q0:'q0', Z0:'Z0', F:['q2'], mode:ACCEPT_FINAL,
+      delta:[
+        {from:'q0',read:'a',pop:'Z0',to:'q0',push:['a','Z0']},
+        {from:'q0',read:'a',pop:'a', to:'q0',push:['a','a']},
+        {from:'q0',read:'b',pop:'a', to:'q1',push:[]},
+        {from:'q1',read:'b',pop:'a', to:'q1',push:[]},
+        {from:'q1',read:'', pop:'Z0',to:'q2',push:['Z0']},
+      ]
+    }
+  },
+  {
+    name: 'Even Palindromes',
+    testStrings: ['abba','aabbaa','abab','aa','bb',''],
+    pda: {
+      Q: ['q0','q1','q2'], Sigma: ['a','b'], Gamma: ['a','b','Z0'],
+      q0:'q0', Z0:'Z0', F:['q2'], mode:ACCEPT_FINAL,
+      delta:[
+        {from:'q0',read:'a',pop:'Z0',to:'q0',push:['a','Z0']},
+        {from:'q0',read:'a',pop:'a', to:'q0',push:['a','a']},
+        {from:'q0',read:'a',pop:'b', to:'q0',push:['a','b']},
+        {from:'q0',read:'b',pop:'Z0',to:'q0',push:['b','Z0']},
+        {from:'q0',read:'b',pop:'a', to:'q0',push:['b','a']},
+        {from:'q0',read:'b',pop:'b', to:'q0',push:['b','b']},
+        {from:'q0',read:'', pop:'Z0',to:'q1',push:['Z0']},
+        {from:'q0',read:'', pop:'a', to:'q1',push:['a']},
+        {from:'q0',read:'', pop:'b', to:'q1',push:['b']},
+        {from:'q1',read:'a',pop:'a', to:'q1',push:[]},
+        {from:'q1',read:'b',pop:'b', to:'q1',push:[]},
+        {from:'q1',read:'', pop:'Z0',to:'q2',push:['Z0']},
+      ]
+    }
+  }
+];
+
+// ══════════════════════════════════════════════════════════════════════════════
+// validator.js inline
+// ══════════════════════════════════════════════════════════════════════════════
+function validatePDA(cfg) {
+  const errors = [];
+  if (!cfg.Q||cfg.Q.length===0) errors.push('Q must have at least one state.');
+  if (!cfg.Gamma||cfg.Gamma.length===0) errors.push('Γ must have at least one symbol.');
+  if (!cfg.q0) errors.push('q₀ must be specified.');
+  else if (cfg.Q&&!cfg.Q.includes(cfg.q0)) errors.push(`q₀ "${cfg.q0}" not in Q.`);
+  if (!cfg.Z0) errors.push('Z₀ must be specified.');
+  else if (cfg.Gamma&&!cfg.Gamma.includes(cfg.Z0)) errors.push(`Z₀ "${cfg.Z0}" not in Γ.`);
+  if (cfg.F) for (const s of cfg.F)
+    if (cfg.Q&&!cfg.Q.includes(s)) errors.push(`Accept state "${s}" not in Q.`);
+  if (cfg.delta) cfg.delta.forEach((t,i)=>{
+    const L=`Transition ${i+1}`;
+    if (!cfg.Q||!cfg.Q.includes(t.from)) errors.push(`${L}: from "${t.from}" not in Q.`);
+    if (!cfg.Q||!cfg.Q.includes(t.to))   errors.push(`${L}: to "${t.to}" not in Q.`);
+    if (t.read!==''&&t.read!=='ε'&&cfg.Sigma&&!cfg.Sigma.includes(t.read))
+      errors.push(`${L}: read "${t.read}" not in Σ.`);
+    if (!cfg.Gamma||!cfg.Gamma.includes(t.pop)) errors.push(`${L}: pop "${t.pop}" not in Γ.`);
+    for (const sym of t.push) if (!cfg.Gamma||!cfg.Gamma.includes(sym))
+      errors.push(`${L}: push "${sym}" not in Γ.`);
+  });
+  return {valid:errors.length===0, errors};
+}
+function parseCSV(str){ return str.split(',').map(s=>s.trim()).filter(s=>s.length>0); }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// engine.js inline
+// ══════════════════════════════════════════════════════════════════════════════
+const MAX_BRANCHES=256, MAX_STEPS=2000;
+
+function makeID(state,remaining,stack){ return {state,remaining,stack:[...stack]}; }
+function idToString(id){
+  const rem=id.remaining===''?'ε':id.remaining;
+  const stk=id.stack.length===0?'ε':id.stack.join(' ');
+  return `(${id.state}, ${rem}, ${stk})`;
+}
+
+function getApplicableTransitions(pda,id){
+  const res=[]; const top=id.stack[0];
+  for(const t of pda.delta){
+    if(t.from!==id.state||t.pop!==top) continue;
+    const isEps=(t.read===''||t.read==='ε');
+    if(isEps){
+      res.push({transition:t,nextID:makeID(t.to,id.remaining,[...t.push,...id.stack.slice(1)]),isEpsilon:true});
+    } else if(id.remaining.length>0&&id.remaining[0]===t.read){
+      res.push({transition:t,nextID:makeID(t.to,id.remaining.slice(1),[...t.push,...id.stack.slice(1)]),isEpsilon:false});
+    }
+  }
+  return res;
+}
+
+function isAccepted(pda,id){
+  if(pda.mode===ACCEPT_FINAL) return id.remaining===''&&pda.F.includes(id.state);
+  return id.stack.length===0;
+}
+
+function createSimState(pda,inputString){
+  const initialID=makeID(pda.q0,inputString,[pda.Z0]);
+  return {pda,branches:[{id:initialID,history:[{id:initialID,transition:null,isEpsilon:false}],dead:false}],
+          activeBranch:0,done:false,accepted:false,stepCount:0};
+}
+
+function stepSim(sim){
+  if(sim.done) return sim;
+  const branch=sim.branches[sim.activeBranch];
+  if(branch.dead){
+    const li=sim.branches.findIndex((b,i)=>!b.dead&&i!==sim.activeBranch);
+    if(li===-1){sim.done=true;sim.accepted=false;return sim;}
+    sim.activeBranch=li; return stepSim(sim);
+  }
+  sim.stepCount++;
+  if(sim.stepCount>MAX_STEPS){sim.done=true;sim.accepted=false;return sim;}
+  const id=branch.id;
+  if(isAccepted(sim.pda,id)){sim.done=true;sim.accepted=true;return sim;}
+  const applicable=getApplicableTransitions(sim.pda,id);
+  if(applicable.length===0){
+    branch.dead=true;
+    if(!sim.branches.some(b=>!b.dead)){sim.done=true;sim.accepted=false;}
+    return sim;
+  }
+  if(applicable.length===1){
+    const {transition,nextID,isEpsilon}=applicable[0];
+    branch.id=nextID; branch.history.push({id:nextID,transition,isEpsilon});
+    if(isAccepted(sim.pda,nextID)){sim.done=true;sim.accepted=true;}
+  } else {
+    const {transition,nextID,isEpsilon}=applicable[0];
+    branch.id=nextID; branch.history.push({id:nextID,transition,isEpsilon});
+    for(let i=1;i<applicable.length&&sim.branches.length<MAX_BRANCHES;i++){
+      const {transition:t2,nextID:nid2,isEpsilon:eps2}=applicable[i];
+      sim.branches.push({id:nid2,history:[...branch.history.slice(0,-1),{id:nid2,transition:t2,isEpsilon:eps2}],dead:false});
+    }
+    if(isAccepted(sim.pda,nextID)){sim.done=true;sim.accepted=true;}
+  }
+  return sim;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ui.js — main UI controller
+// ══════════════════════════════════════════════════════════════════════════════
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let currentPDA   = null;
+let simState     = null;
+let transitions  = [];  // user-defined transitions list
+let acceptMode   = 'final';
+let pdaType      = 'dpda';
+
+// Graph state
+let nodePositions = {};   // stateName -> {x, y}
+let draggingNode  = null;
+let dragOffset    = {x:0, y:0};
+let viewTransform = {x:0, y:0, scale:1};
+let isPanning     = false;
+let panStart      = {x:0, y:0};
+let activeEdgeKey = null;
+
+// ── DOM refs ──────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const svg = $('graph-svg');
+const graphRoot  = $('graph-root');
+const edgesLayer = $('edges-layer');
+const nodesLayer = $('nodes-layer');
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function showToast(msg, type='ok', dur=2500){
+  const t=$('toast'); t.textContent=msg;
+  t.className='show toast-'+type;
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>t.className='',dur);
+}
+
+// ── Transitions list ──────────────────────────────────────────────────────────
+function renderTransitionTable(){
+  const tbody=$('transition-rows');
+  tbody.innerHTML='';
+  transitions.forEach((t,i)=>{
+    const pushStr=t.push.length===0?'ε':t.push.join(',');
+    const readStr=(t.read===''||t.read==='ε')?'ε':t.read;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${t.from}</td><td>${readStr}</td><td>${t.pop}</td>
+      <td>→</td><td>${t.to}</td><td>${pushStr}</td>
+      <td><button class="btn-del" data-i="${i}">✕</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+$('btn-add-t').onclick=()=>{
+  const from=$('t-from').value.trim(), read=$('t-read').value.trim(),
+        pop =$('t-pop').value.trim(),  to  =$('t-to').value.trim(),
+        push=$('t-push').value.trim();
+  if(!from||!pop||!to){showToast('From, Pop, To are required','err');return;}
+  const pushArr = push===''||push==='ε' ? [] : parseCSV(push);
+  const readVal = read==='ε'?'':read;
+  transitions.push({from,read:readVal,pop,to,push:pushArr});
+  renderTransitionTable();
+  ['t-from','t-read','t-pop','t-to','t-push'].forEach(id=>$(id).value='');
+};
+
+$('transition-rows').addEventListener('click', e=>{
+  const btn=e.target.closest('.btn-del');
+  if(!btn) return;
+  transitions.splice(+btn.dataset.i,1);
+  renderTransitionTable();
+});
+
+// ── Fill form from PDA object ─────────────────────────────────────────────────
+function fillFormFromPDA(pda){
+  $('input-Q').value    = pda.Q.join(', ');
+  $('input-Sigma').value= pda.Sigma.join(', ');
+  $('input-Gamma').value= pda.Gamma.join(', ');
+  $('input-q0').value   = pda.q0;
+  $('input-Z0').value   = pda.Z0;
+  $('input-F').value    = pda.F.join(', ');
+  transitions = pda.delta.map(t=>({...t, push:[...t.push]}));
+  renderTransitionTable();
+  acceptMode = pda.mode||'final';
+  $('accept-final').className='accept-btn'+(acceptMode==='final'?' active':'');
+  $('accept-empty').className='accept-btn'+(acceptMode==='empty'?' active':'');
+}
+
+// ── Preset loader ─────────────────────────────────────────────────────────────
+$('btn-load-preset').onclick=()=>loadPreset(0);
+$('preset-select').onchange=function(){
+  const v=this.value;
+  if(v==='') return;
+  loadPreset(+v);
+};
+
+function loadPreset(i){
+  const p=PRESETS[i];
+  fillFormFromPDA(p.pda);
+  $('input-string').value=$('nav-input-string').value=p.testStrings[0]||'';
+  validateAndLoad();
+  $('preset-select').value=String(i);
+}
+
+// ── Validate & Load ───────────────────────────────────────────────────────────
+$('btn-validate').onclick=validateAndLoad;
+
+function validateAndLoad(){
+  const Q     = parseCSV($('input-Q').value);
+  const Sigma = parseCSV($('input-Sigma').value);
+  const Gamma = parseCSV($('input-Gamma').value);
+  const q0    = $('input-q0').value.trim();
+  const Z0    = $('input-Z0').value.trim();
+  const F     = parseCSV($('input-F').value);
+  const testStr = $('input-string').value||$('nav-input-string').value||'';
+
+  const pda = {Q,Sigma,Gamma,q0,Z0,F,delta:transitions,mode:acceptMode};
+  const {valid,errors} = validatePDA(pda);
+
+  const errBox=$('validation-errors');
+  const errList=$('error-list');
+  errList.innerHTML='';
+  if(!valid){
+    errors.forEach(e=>{const li=document.createElement('li');li.textContent=e;errList.appendChild(li);});
+    errBox.removeAttribute('hidden');
+    return;
+  }
+  errBox.setAttribute('hidden','');
+
+  currentPDA = pda;
+  $('nav-input-string').value = testStr;
+  $('input-string').value = testStr;
+
+  // Layout graph
+  layoutGraph(pda);
+  drawGraph(pda);
+
+  // Init sim
+  simState = createSimState(pda, testStr);
+  updateUI();
+  enableSimButtons(true);
+  showToast('PDA loaded ✓','ok');
+}
+
+// ── Graph layout ──────────────────────────────────────────────────────────────
+function layoutGraph(pda){
+  nodePositions = {};
+  const n = pda.Q.length;
+  const W = svg.clientWidth||800, H = svg.clientHeight||480;
+  const cx = W/2, cy = H/2;
+
+  if(n===1){
+    nodePositions[pda.Q[0]]={x:cx,y:cy};
+  } else if(n===2){
+    nodePositions[pda.Q[0]]={x:cx-140,y:cy};
+    nodePositions[pda.Q[1]]={x:cx+140,y:cy};
+  } else {
+    // Circular layout
+    const r = Math.min(W,H)*0.32;
+    pda.Q.forEach((s,i)=>{
+      const angle = (2*Math.PI*i/n) - Math.PI/2;
+      nodePositions[s]={x:cx+r*Math.cos(angle), y:cy+r*Math.sin(angle)};
+    });
+  }
+}
+
+// ── Draw Graph ────────────────────────────────────────────────────────────────
+const NODE_R = 28;
+
+function drawGraph(pda){
+  edgesLayer.innerHTML='';
+  nodesLayer.innerHTML='';
+  if(!pda) return;
+
+  // Group transitions by (from,to) pair for multi-edge handling
+  const edgeMap={};
+  pda.delta.forEach(t=>{
+    const key=`${t.from}→${t.to}`;
+    if(!edgeMap[key]) edgeMap[key]=[];
+    edgeMap[key].push(t);
+  });
+
+  // Draw edges
+  Object.entries(edgeMap).forEach(([key,ts])=>{
+    const [from,to]=key.split('→');
+    const p1=nodePositions[from], p2=nodePositions[to];
+    if(!p1||!p2) return;
+
+    const label=ts.map(t=>{
+      const r=t.read===''||t.read==='ε'?'ε':t.read;
+      const push=t.push.length===0?'ε':t.push.join('');
+      return `${r}, ${t.pop} / ${push}`;
+    }).join('\n');
+
+    if(from===to){
+      drawSelfLoop(from, p1, label, ts);
+    } else {
+      // Check if reverse edge exists
+      const reverseKey=`${to}→${from}`;
+      const hasBoth = !!edgeMap[reverseKey];
+      drawEdge(from, to, p1, p2, label, ts, hasBoth);
+    }
+  });
+
+  // Draw start arrow
+  const startPos = nodePositions[pda.q0];
+  if(startPos){
+    const arr=document.createElementNS('http://www.w3.org/2000/svg','line');
+    arr.setAttribute('x1', startPos.x - NODE_R - 40);
+    arr.setAttribute('y1', startPos.y);
+    arr.setAttribute('x2', startPos.x - NODE_R - 2);
+    arr.setAttribute('y2', startPos.y);
+    arr.setAttribute('stroke','#6c8eff');
+    arr.setAttribute('stroke-width','2');
+    arr.setAttribute('marker-end','url(#arrowhead-active)');
+    edgesLayer.appendChild(arr);
+  }
+
+  // Draw nodes
+  pda.Q.forEach(state=>drawNode(state, pda));
+}
+
+function drawEdge(from, to, p1, p2, label, ts, curved){
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.dataset.from=from; g.dataset.to=to;
+  g.classList.add('edge-group');
+
+  const dx=p2.x-p1.x, dy=p2.y-p1.y;
+  const dist=Math.sqrt(dx*dx+dy*dy);
+  const ux=dx/dist, uy=dy/dist;
+  const sx=p1.x+ux*NODE_R, sy=p1.y+uy*NODE_R;
+  const ex=p2.x-ux*(NODE_R+8), ey=p2.y-uy*(NODE_R+8);
+
+  let path;
+  let midX, midY;
+
+  if(curved){
+    // Curved arc
+    const perp = 40;
+    const px = -(p2.y-p1.y)/dist * perp;
+    const py =  (p2.x-p1.x)/dist * perp;
+    const cx1=(p1.x+p2.x)/2+px, cy1=(p1.y+p2.y)/2+py;
+    midX=cx1; midY=cy1-10;
+    path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',`M ${sx} ${sy} Q ${cx1} ${cy1} ${ex} ${ey}`);
+  } else {
+    midX=(sx+ex)/2; midY=(sy+ey)/2;
+    path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',`M ${sx} ${sy} L ${ex} ${ey}`);
+  }
+
+  path.setAttribute('fill','none');
+  path.setAttribute('stroke','#3d4270');
+  path.setAttribute('stroke-width','1.5');
+  path.setAttribute('marker-end','url(#arrowhead)');
+  path.classList.add('edge-path');
+  g.appendChild(path);
+
+  // Label background + text
+  const lines=label.split('\n');
+  const lbg=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  const lw=lines.reduce((m,l)=>Math.max(m,l.length*6),0)+10;
+  const lh=lines.length*14+4;
+  lbg.setAttribute('x',midX-lw/2); lbg.setAttribute('y',midY-lh/2);
+  lbg.setAttribute('width',lw); lbg.setAttribute('height',lh);
+  lbg.setAttribute('fill','#0f1117'); lbg.setAttribute('opacity','0.85');
+  lbg.setAttribute('rx','3');
+  g.appendChild(lbg);
+
+  lines.forEach((line,i)=>{
+    const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
+    txt.setAttribute('x',midX); txt.setAttribute('y',midY - (lines.length-1)*7 + i*14);
+    txt.setAttribute('text-anchor','middle'); txt.setAttribute('dominant-baseline','middle');
+    txt.setAttribute('fill','#8890b8'); txt.setAttribute('font-family','JetBrains Mono,monospace');
+    txt.setAttribute('font-size','10');
+    txt.textContent=line;
+    g.appendChild(txt);
+  });
+
+  edgesLayer.appendChild(g);
+}
+
+function drawSelfLoop(state, pos, label, ts){
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  const r=NODE_R;
+  const lx=pos.x, ly=pos.y-r-30;
+  // Self loop path
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d',
+    `M ${pos.x-r*0.5} ${pos.y-r*0.6} C ${pos.x-r*1.5} ${pos.y-r*2.5} ${pos.x+r*1.5} ${pos.y-r*2.5} ${pos.x+r*0.5} ${pos.y-r*0.6}`);
+  path.setAttribute('fill','none');
+  path.setAttribute('stroke','#3d4270');
+  path.setAttribute('stroke-width','1.5');
+  path.setAttribute('marker-end','url(#arrowhead)');
+  g.appendChild(path);
+
+  const lines=label.split('\n');
+  lines.forEach((line,i)=>{
+    const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
+    txt.setAttribute('x',lx); txt.setAttribute('y',ly+(i-lines.length/2)*13);
+    txt.setAttribute('text-anchor','middle'); txt.setAttribute('dominant-baseline','middle');
+    txt.setAttribute('fill','#8890b8'); txt.setAttribute('font-family','JetBrains Mono,monospace');
+    txt.setAttribute('font-size','10');
+    txt.textContent=line;
+    g.appendChild(txt);
+  });
+  edgesLayer.appendChild(g);
+}
+
+function drawNode(state, pda){
+  const pos=nodePositions[state];
+  if(!pos) return;
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.dataset.state=state;
+  g.classList.add('node-group');
+  g.style.cursor='move';
+
+  const circ=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  circ.setAttribute('cx',pos.x); circ.setAttribute('cy',pos.y); circ.setAttribute('r',NODE_R);
+  circ.setAttribute('fill','#1e2130'); circ.setAttribute('stroke','#3d4270');
+  circ.setAttribute('stroke-width','2');
+  circ.classList.add('state-circle');
+  if(state===pda.q0) circ.setAttribute('stroke','#6c8eff');
+  g.appendChild(circ);
+
+  // Double circle for accept states
+  if(pda.F.includes(state)){
+    const inner=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    inner.setAttribute('cx',pos.x); inner.setAttribute('cy',pos.y); inner.setAttribute('r',NODE_R-5);
+    inner.setAttribute('fill','none'); inner.setAttribute('stroke','#3d4270'); inner.setAttribute('stroke-width','1.5');
+    inner.classList.add('state-circle-inner');
+    g.appendChild(inner);
+  }
+
+  const label=document.createElementNS('http://www.w3.org/2000/svg','text');
+  label.setAttribute('x',pos.x); label.setAttribute('y',pos.y);
+  label.setAttribute('text-anchor','middle'); label.setAttribute('dominant-baseline','middle');
+  label.setAttribute('fill','#e8eaf6'); label.setAttribute('font-family','JetBrains Mono,monospace');
+  label.setAttribute('font-size','13'); label.setAttribute('font-weight','600');
+  label.classList.add('state-label');
+  label.textContent=state;
+  g.appendChild(label);
+
+  // Drag
+  g.addEventListener('mousedown', e=>{
+    if(e.button!==0) return;
+    e.stopPropagation();
+    draggingNode=state;
+    const svgPt=getSVGPoint(e);
+    dragOffset={x:svgPt.x-nodePositions[state].x, y:svgPt.y-nodePositions[state].y};
+  });
+
+  nodesLayer.appendChild(g);
+}
+
+// ── SVG coordinate helpers ────────────────────────────────────────────────────
+function getSVGPoint(e){
+  const rect=svg.getBoundingClientRect();
+  const rawX=e.clientX-rect.left, rawY=e.clientY-rect.top;
+  return {
+    x:(rawX-viewTransform.x)/viewTransform.scale,
+    y:(rawY-viewTransform.y)/viewTransform.scale
+  };
+}
+
+function applyTransform(){
+  graphRoot.setAttribute('transform',
+    `translate(${viewTransform.x},${viewTransform.y}) scale(${viewTransform.scale})`);
+  // Update zoom level indicator
+  const zl = $('zoom-level');
+  if(zl) zl.textContent = Math.round(viewTransform.scale*100)+'%';
+}
+
+// ── Pan & Zoom ────────────────────────────────────────────────────────────────
+svg.addEventListener('mousedown', e=>{
+  if(draggingNode) return;
+  if(e.button!==0) return;
+  isPanning=true;
+  panStart={x:e.clientX-viewTransform.x, y:e.clientY-viewTransform.y};
+});
+
+window.addEventListener('mousemove', e=>{
+  if(draggingNode){
+    const svgPt=getSVGPoint(e);
+    nodePositions[draggingNode]={x:svgPt.x-dragOffset.x, y:svgPt.y-dragOffset.y};
+    redrawNodePosition(draggingNode);
+    redrawEdges();
+    return;
+  }
+  if(isPanning){
+    viewTransform.x=e.clientX-panStart.x;
+    viewTransform.y=e.clientY-panStart.y;
+    applyTransform();
+  }
+});
+
+window.addEventListener('mouseup', ()=>{ draggingNode=null; isPanning=false; });
+
+// ── Touch support ─────────────────────────────────────────────────────────────
+let lastTouchDist = null;
+let touchPanStart = null;
+
+svg.addEventListener('touchstart', e=>{
+  if(e.touches.length===1){
+    const touch = e.touches[0];
+    // Check if touching a node
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    const nodeG = el && el.closest && el.closest('.node-group');
+    if(nodeG){
+      e.preventDefault();
+      draggingNode = nodeG.dataset.state;
+      const svgPt = getSVGPointFromCoords(touch.clientX, touch.clientY);
+      dragOffset = {x: svgPt.x - nodePositions[draggingNode].x, y: svgPt.y - nodePositions[draggingNode].y};
+    } else {
+      e.preventDefault();
+      isPanning = true;
+      touchPanStart = {x: touch.clientX - viewTransform.x, y: touch.clientY - viewTransform.y};
+    }
+  } else if(e.touches.length===2){
+    e.preventDefault();
+    draggingNode = null; isPanning = false;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    lastTouchDist = Math.sqrt(dx*dx + dy*dy);
+  }
+}, {passive:false});
+
+svg.addEventListener('touchmove', e=>{
+  e.preventDefault();
+  if(e.touches.length===1){
+    const touch = e.touches[0];
+    if(draggingNode){
+      const svgPt = getSVGPointFromCoords(touch.clientX, touch.clientY);
+      nodePositions[draggingNode] = {x: svgPt.x - dragOffset.x, y: svgPt.y - dragOffset.y};
+      redrawNodePosition(draggingNode);
+      redrawEdges();
+    } else if(isPanning && touchPanStart){
+      viewTransform.x = touch.clientX - touchPanStart.x;
+      viewTransform.y = touch.clientY - touchPanStart.y;
+      applyTransform();
+    }
+  } else if(e.touches.length===2 && lastTouchDist!==null){
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const newDist = Math.sqrt(dx*dx + dy*dy);
+    const scale = newDist / lastTouchDist;
+    const cx = (e.touches[0].clientX + e.touches[1].clientX)/2;
+    const cy = (e.touches[0].clientY + e.touches[1].clientY)/2;
+    const rect = svg.getBoundingClientRect();
+    const mx = cx - rect.left, my = cy - rect.top;
+    const newScale = Math.max(0.2, Math.min(4, viewTransform.scale * scale));
+    viewTransform.x = mx - (mx - viewTransform.x)*(newScale/viewTransform.scale);
+    viewTransform.y = my - (my - viewTransform.y)*(newScale/viewTransform.scale);
+    viewTransform.scale = newScale;
+    applyTransform();
+    lastTouchDist = newDist;
+  }
+}, {passive:false});
+
+svg.addEventListener('touchend', e=>{
+  if(e.touches.length < 2) lastTouchDist = null;
+  if(e.touches.length === 0){ draggingNode = null; isPanning = false; touchPanStart = null; }
+}, {passive:false});
+
+function getSVGPointFromCoords(clientX, clientY){
+  const rect = svg.getBoundingClientRect();
+  return {
+    x: (clientX - rect.left - viewTransform.x) / viewTransform.scale,
+    y: (clientY - rect.top  - viewTransform.y) / viewTransform.scale
+  };
+}
+
+svg.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const rect=svg.getBoundingClientRect();
+  const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+  const delta = e.deltaY<0 ? 1.1 : 0.9;
+  const newScale=Math.max(0.2, Math.min(4, viewTransform.scale*delta));
+  viewTransform.x=mx-(mx-viewTransform.x)*(newScale/viewTransform.scale);
+  viewTransform.y=my-(my-viewTransform.y)*(newScale/viewTransform.scale);
+  viewTransform.scale=newScale;
+  applyTransform();
+}, {passive:false});
+
+$('btn-zoom-in').onclick=()=>{ viewTransform.scale=Math.min(4,viewTransform.scale*1.2); applyTransform(); };
+$('btn-zoom-out').onclick=()=>{ viewTransform.scale=Math.max(0.2,viewTransform.scale/1.2); applyTransform(); };
+$('btn-zoom-fit').onclick=()=>{
+  if(currentPDA && Object.keys(nodePositions).length>0){
+    // Calculate bounding box of all nodes
+    const positions = Object.values(nodePositions);
+    const xs = positions.map(p=>p.x), ys = positions.map(p=>p.y);
+    const minX=Math.min(...xs)-NODE_R-60, maxX=Math.max(...xs)+NODE_R+60;
+    const minY=Math.min(...ys)-NODE_R-60, maxY=Math.max(...ys)+NODE_R+60;
+    const W=svg.clientWidth||800, H=svg.clientHeight||480;
+    const scaleX=W/(maxX-minX), scaleY=H/(maxY-minY);
+    const scale=Math.max(0.2,Math.min(2.5, Math.min(scaleX,scaleY)*0.9));
+    viewTransform.scale=scale;
+    viewTransform.x=W/2 - ((minX+maxX)/2)*scale;
+    viewTransform.y=H/2 - ((minY+maxY)/2)*scale;
+    applyTransform();
+  } else {
+    viewTransform={x:0,y:0,scale:1}; applyTransform();
+    if(currentPDA){layoutGraph(currentPDA);drawGraph(currentPDA);updateGraphHighlight();}
+  }
+};
+
+function redrawNodePosition(state){
+  const g=nodesLayer.querySelector(`[data-state="${state}"]`);
+  if(!g) return;
+  const pos=nodePositions[state];
+  g.querySelectorAll('circle').forEach(c=>{
+    c.setAttribute('cx',pos.x); c.setAttribute('cy',pos.y);
+  });
+  g.querySelector('text').setAttribute('x',pos.x);
+  g.querySelector('text').setAttribute('y',pos.y);
+}
+
+function redrawEdges(){
+  if(currentPDA){ edgesLayer.innerHTML=''; drawEdgesOnly(currentPDA); }
+}
+
+function drawEdgesOnly(pda){
+  // Re-draw start arrow
+  const startPos=nodePositions[pda.q0];
+  if(startPos){
+    const arr=document.createElementNS('http://www.w3.org/2000/svg','line');
+    arr.setAttribute('x1',startPos.x-NODE_R-40); arr.setAttribute('y1',startPos.y);
+    arr.setAttribute('x2',startPos.x-NODE_R-2);  arr.setAttribute('y2',startPos.y);
+    arr.setAttribute('stroke','#6c8eff'); arr.setAttribute('stroke-width','2');
+    arr.setAttribute('marker-end','url(#arrowhead-active)');
+    edgesLayer.appendChild(arr);
+  }
+  const edgeMap={};
+  pda.delta.forEach(t=>{
+    const key=`${t.from}→${t.to}`;
+    if(!edgeMap[key]) edgeMap[key]=[];
+    edgeMap[key].push(t);
+  });
+  Object.entries(edgeMap).forEach(([key,ts])=>{
+    const [from,to]=key.split('→');
+    const p1=nodePositions[from], p2=nodePositions[to]; if(!p1||!p2) return;
+    const label=ts.map(t=>{const r=t.read===''||t.read==='ε'?'ε':t.read;const push=t.push.length===0?'ε':t.push.join('');return `${r}, ${t.pop} / ${push}`;}).join('\n');
+    if(from===to) drawSelfLoop(from,p1,label,ts);
+    else { const rev=!!edgeMap[`${to}→${from}`]; drawEdge(from,to,p1,p2,label,ts,rev); }
+  });
+}
+
+// ── Simulation controls ───────────────────────────────────────────────────────
+function enableSimButtons(loaded){
+  $('btn-step').disabled    = !loaded;
+  $('btn-back').disabled    = !loaded;
+  $('btn-reset-nav').disabled = !loaded;
+}
+
+$('btn-step').onclick=()=>{
+  if(!simState||simState.done) return;
+  stepSim(simState);
+  updateUI();
+};
+
+$('btn-back').onclick=()=>{
+  if(!simState||!currentPDA) return;
+  const branch=simState.branches[simState.activeBranch];
+  if(branch.history.length<=1) return;
+  branch.history.pop();
+  branch.id=branch.history[branch.history.length-1].id;
+  simState.done=false; simState.accepted=false; simState.stepCount=Math.max(0,simState.stepCount-1);
+  updateUI();
+};
+
+$('btn-reset-nav').onclick=resetSim;
+function resetSim(){
+  if(!currentPDA) return;
+  const str=$('nav-input-string').value||$('input-string').value||'';
+  simState=createSimState(currentPDA, str);
+  updateUI();
+}
+
+let autoRunInterval=null;
+$('btn-run').onclick=()=>{
+  if(!currentPDA){validateAndLoad(); return;}
+  if(autoRunInterval){clearInterval(autoRunInterval);autoRunInterval=null;$('btn-run').textContent='▶ Run';return;}
+  if(simState&&simState.done){resetSim();}
+  const delay=Math.max(50, 600-($('speed-range').value-1)*130);
+  $('btn-run').textContent='⏸ Pause';
+  autoRunInterval=setInterval(()=>{
+    if(!simState||simState.done){clearInterval(autoRunInterval);autoRunInterval=null;$('btn-run').textContent='▶ Run';return;}
+    stepSim(simState); updateUI();
+  }, delay);
+};
+
+$('speed-range').oninput=function(){
+  $('speed-label').textContent=this.value+'×';
+};
+
+// ── Update entire UI from simState ────────────────────────────────────────────
+function updateUI(){
+  if(!simState||!currentPDA) return;
+  const branch=simState.branches[simState.activeBranch];
+  const id=branch.id;
+  const histEntry=branch.history[branch.history.length-1];
+
+  // State display
+  $('state-value').textContent=id.state;
+  $('remaining-val').textContent=id.remaining===''?'ε':id.remaining;
+
+  let badgeClass, badgeText;
+  if(simState.done&&simState.accepted){ badgeClass='badge-accepted'; badgeText='ACCEPTED'; }
+  else if(simState.done&&!simState.accepted){ badgeClass='badge-rejected'; badgeText='REJECTED'; }
+  else { badgeClass='badge-active'; badgeText='ACTIVE'; }
+  $('state-badge').className='state-status-badge '+badgeClass;
+  $('state-badge').textContent=badgeText;
+
+  // Accept badge
+  const ab=$('accept-badge');
+  if(simState.done){
+    ab.className=''; // reset
+    if(simState.accepted){
+      ab.className='show-accepted';
+      ab.innerHTML='Accepted <span style="font-size:14px;">✓</span>';
+    } else {
+      ab.className='show-rejected';
+      ab.innerHTML='Rejected <span style="font-size:14px;">✗</span>';
+    }
+  } else { ab.className=''; ab.textContent=''; }
+
+  // Stack
+  renderStack(id.stack);
+
+  // Input tape
+  renderTape(currentPDA, id);
+
+  // Transition info
+  if(histEntry.transition){
+    const t=histEntry.transition;
+    const r=t.read===''||t.read==='ε'?'ε':t.read;
+    const push=t.push.length===0?'ε':t.push.join('');
+    $('t-formula-text').textContent=`δ(${t.from}, ${r}, ${t.pop}) → (${t.to}, ${push})`;
+    $('transition-info').style.display='block';
+  } else {
+    $('transition-info').style.display='none';
+  }
+
+  // Graph highlight
+  updateGraphHighlight();
+
+  // Trace
+  updateTrace();
+
+  // Branches
+  updateBranches();
+
+  // ID log
+  updateIDLog();
+
+  // Step counter - current step / history depth
+  const stepNum = branch.history.length - 1;
+  $('step-counter').textContent = `Step ${stepNum}/${stepNum}`;
+}
+
+function renderStack(stack){
+  const list=$('stack-cells-list');
+  list.innerHTML='';
+  if(stack.length===0){
+    const e=document.createElement('div');
+    e.id='stack-empty'; e.textContent='(empty)';
+    list.appendChild(e); return;
+  }
+  stack.forEach((sym,i)=>{
+    const item=document.createElement('div');
+    item.className='stack-item'+(i===0?' stack-top':'');
+    item.innerHTML=`<span class="stack-sym">${sym}</span><span class="stack-idx">[${i}]</span>`;
+    list.appendChild(item);
+  });
+}
+
+function renderTape(pda, id){
+  const input = $('nav-input-string').value || $('input-string').value || '';
+  const remaining = id.remaining;
+  const consumed = input.length - remaining.length;
+  const chars=$('tape-chars'); chars.innerHTML='';
+
+  if(input===''){
+    const c=document.createElement('div');
+    c.className='inp-char'; c.textContent='ε'; chars.appendChild(c); return;
+  }
+  input.split('').forEach((ch,i)=>{
+    const c=document.createElement('div');
+    if(i<consumed) c.className='inp-char consumed';
+    else if(i===consumed) c.className='inp-char current-read';
+    else c.className='inp-char';
+    c.textContent=ch; chars.appendChild(c);
+  });
+}
+
+function updateGraphHighlight(){
+  if(!currentPDA||!simState) return;
+  const branch=simState.branches[simState.activeBranch];
+  const id=branch.id;
+  const histEntry=branch.history[branch.history.length-1];
+  const t=histEntry.transition;
+
+  // Reset all nodes
+  nodesLayer.querySelectorAll('.state-circle').forEach(c=>{
+    c.setAttribute('fill','#1e2130');
+    c.setAttribute('stroke', c.parentElement.dataset.state===currentPDA.q0?'#6c8eff':'#3d4270');
+    c.setAttribute('stroke-width','2');
+  });
+
+  // Highlight current state
+  const currNode=nodesLayer.querySelector(`[data-state="${id.state}"]`);
+  if(currNode){
+    const circ=currNode.querySelector('.state-circle');
+    if(simState.done&&simState.accepted){
+      circ.setAttribute('fill','rgba(76,175,80,0.15)');
+      circ.setAttribute('stroke','#4caf50');
+      circ.setAttribute('stroke-width','3');
+    } else if(simState.done&&!simState.accepted){
+      circ.setAttribute('fill','rgba(239,83,80,0.1)');
+      circ.setAttribute('stroke','#ef5350');
+      circ.setAttribute('stroke-width','3');
+    } else {
+      circ.setAttribute('fill','#252840');
+      circ.setAttribute('stroke','#6c8eff');
+      circ.setAttribute('stroke-width','3');
+    }
+  }
+
+  // Highlight active edge
+  edgesLayer.querySelectorAll('.edge-path').forEach(p=>{
+    p.setAttribute('stroke','#3d4270'); p.setAttribute('stroke-width','1.5');
+    p.setAttribute('marker-end','url(#arrowhead)');
+  });
+  if(t){
+    const eg=edgesLayer.querySelector(`[data-from="${t.from}"][data-to="${t.to}"]`);
+    if(eg){
+      const ep=eg.querySelector('.edge-path');
+      if(ep){
+        ep.setAttribute('stroke','#6c8eff');ep.setAttribute('stroke-width','2.5');
+        ep.setAttribute('marker-end','url(#arrowhead-active)');
+      }
+    }
+  }
+}
+
+function updateTrace(){
+  const branch=simState.branches[simState.activeBranch];
+  const tbody=$('trace-rows');
+  tbody.innerHTML='';
+  branch.history.forEach((entry,i)=>{
+    const id=entry.id, t=entry.transition;
+    const tr=document.createElement('tr');
+    if(i===branch.history.length-1) tr.className='trace-current';
+    const read=t?(t.read===''||t.read==='ε'?'ε':t.read):'—';
+    const pop=t?t.pop:'—';
+    const push=t?(t.push.length===0?'ε':t.push.join('')):'—';
+    const stk=id.stack.length===0?'ε':id.stack.join(' ');
+    const rem=id.remaining===''?'ε':id.remaining;
+    tr.innerHTML=`<td>${i+1}</td><td>${id.state}</td><td>${read}</td><td>${pop}</td><td>${push}</td><td>${rem}</td><td>${stk}</td>`;
+    tbody.appendChild(tr);
+  });
+  // Scroll to bottom
+  const wrap=$('trace-table-wrap');
+  wrap.scrollTop=wrap.scrollHeight;
+}
+
+function updateIDLog(){
+  const branch=simState.branches[simState.activeBranch];
+  const log=$('id-log'); log.innerHTML='';
+  branch.history.forEach((entry,i)=>{
+    const span=document.createElement('span');
+    span.className='id-entry'+(i===branch.history.length-1?' id-current':'');
+    span.textContent=idToString(entry.id);
+    log.appendChild(span);
+  });
+  log.scrollTop=log.scrollHeight;
+}
+
+function updateBranches(){
+  const n=simState.branches.length;
+  const sec=$('branches-section');
+  if(n<=1){sec.style.display='none';return;}
+  sec.style.display='block';
+  $('branch-count').textContent=n;
+  const list=$('branch-list'); list.innerHTML='';
+  simState.branches.forEach((b,i)=>{
+    const item=document.createElement('div');
+    item.className='branch-item'+(i===simState.activeBranch?' active-branch':'')+(b.dead?' dead-branch':'');
+    const id=b.id;
+    item.textContent=`Branch ${i+1}: (${id.state}, ${id.remaining||'ε'}, ${id.stack.join('')||'ε'})`;
+    item.onclick=()=>{simState.activeBranch=i;updateUI();};
+    list.appendChild(item);
+  });
+}
+
+// ── Accept mode toggles ────────────────────────────────────────────────────────
+$('accept-final').onclick=()=>{
+  acceptMode='final';
+  $('accept-final').classList.add('active');
+  $('accept-empty').classList.remove('active');
+};
+$('accept-empty').onclick=()=>{
+  acceptMode='empty';
+  $('accept-empty').classList.add('active');
+  $('accept-final').classList.remove('active');
+};
+
+// ── DPDA/NPDA type toggles ────────────────────────────────────────────────────
+$('type-dpda').onclick=()=>{ pdaType='dpda'; $('type-dpda').classList.add('active'); $('type-npda').classList.remove('active'); };
+$('type-npda').onclick=()=>{ pdaType='npda'; $('type-npda').classList.add('active'); $('type-dpda').classList.remove('active'); };
+
+// ── Nav input sync ────────────────────────────────────────────────────────────
+$('nav-input-string').oninput=function(){ $('input-string').value=this.value; };
+$('input-string').oninput=function(){ $('nav-input-string').value=this.value; };
+
+// ── AI Generate (calls Anthropic API) ─────────────────────────────────────────
+$('btn-generate').onclick=async()=>{
+  const desc=$('ai-input').value.trim();
+  if(!desc){showToast('Enter a language description first','err');return;}
+
+  const overlay=$('loading-overlay');
+  overlay.classList.add('show');
+  $('loading-text').textContent='Generating PDA...';
+
+  const prompt=`You are a formal language theory expert. Given a language description, construct a ${pdaType.toUpperCase()} that recognizes it using acceptance by ${acceptMode==='final'?'final state':'empty stack'}.
+
+Language: ${desc}
+
+Respond with ONLY a valid JSON object (no markdown, no explanation) with this exact structure:
+{
+  "Q": ["q0", "q1", ...],
+  "Sigma": ["a", "b", ...],
+  "Gamma": ["A", "Z0", ...],
+  "q0": "q0",
+  "Z0": "Z0",
+  "F": ["q1"],
+  "mode": "${acceptMode}",
+  "delta": [
+    {"from": "q0", "read": "a", "pop": "Z0", "to": "q0", "push": ["A", "Z0"]},
+    ...
+  ]
+}
+
+Rules:
+- Use "" (empty string) for epsilon transitions in "read" field
+- "push": [] means pop only (epsilon push)
+- push array: leftmost element becomes new top of stack
+- Ensure the PDA is correct and complete
+- Use descriptive state names if helpful`;
+
+  try {
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data=await resp.json();
+    const text=data.content.map(c=>c.text||'').join('');
+    const clean=text.replace(/```json|```/g,'').trim();
+    const pda=JSON.parse(clean);
+
+    // Validate
+    const {valid,errors}=validatePDA(pda);
+    if(!valid){showToast('AI generated invalid PDA: '+errors[0],'err');overlay.classList.remove('show');return;}
+
+    fillFormFromPDA(pda);
+    currentPDA=pda;
+    layoutGraph(pda);
+    drawGraph(pda);
+    const testStr=$('nav-input-string').value||'';
+    simState=createSimState(pda,testStr);
+    updateUI();
+    enableSimButtons(true);
+    showToast('PDA generated ✓','ok');
+  } catch(err){
+    console.error(err);
+    showToast('Generation failed. Check console.','err');
+  } finally {
+    overlay.classList.remove('show');
+  }
+};
+
+// ── Initial load ──────────────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  // Start arrow marker update for dark theme
+  document.querySelector('#arrowhead polygon').setAttribute('fill','#3d4270');
+  loadPreset(0);
+});
+
+// Handle resize
+window.addEventListener('resize',()=>{
+  if(currentPDA){ layoutGraph(currentPDA); drawGraph(currentPDA); updateGraphHighlight(); }
+});
+</script>
+</body>
+</html>
